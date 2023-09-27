@@ -99,6 +99,7 @@ The table below shows a list of all tested smart cards that were used:
 | Smart Card Driver | Tested Smart Cards                                               |
 | ----------------- | ---------------------------------------------------------------- |
 | PIV-II            | PivApplet (JCardSim)                                             |
+|                   | Idemia ID-One PIV 2.4.1, Yubikey 5 NFC with/without SM, contact/NFC interface |
 |                   | USB-C YubiKey 5C Nano                                            |
 |                   | Thales IDPrime PIV v3.0 (detection only)                         |
 |                   | NIST Test Card 9 (v.1)                                           |
