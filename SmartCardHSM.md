@@ -1,18 +1,14 @@
 # SmartCardHSM
 
-The SmartCard-HSM is a lightweight hardware security module in a smart card form factor. The [Nitrokey HSM](https://www.nitrokey.com/) is a lightweight hardware security module in a USB key form factor containing the SmartCard-HSM. Both are 100% compatible and provide a remote-manageable secure key store for RSA and ECC keys.
+The SmartCard-HSM is a lightweight hardware security module in a smart card form factor. The [Nitrokey HSM](https://www.nitrokey.com/) is an USB key form factor containing the SmartCard-HSM. Both are 100% compatible and provide a remote-manageable secure key store for RSA, ECC and AES keys.
 
 The SmartCard-HSM is available as USB key, ID-1 card with contact/contactless interface, as ID-000 plug-in and MicroSD card. It can be purchased at [authorized resellers](http://www.smartcard-hsm.com/buy.html). The Nitrokey HSM can be purchased in [Nitrokey's online shop](https://shop.nitrokey.com/shop).
 
-An alternative and light-weight PKCS#11 module for read-only access is available with the SmartCard-HSM for [Embedded Devices](https://github.com/CardContact/sc-hsm-embedded/wiki/PKCS11) project.
-
-CardContact provides free development samples for open source developers. For commercial use we offer a SmartCard-HSM SDK with certified drivers and extended support for Java.
+An alternative and light-weight PKCS#11 module is available with the SmartCard-HSM for [Embedded Devices](https://github.com/CardContact/sc-hsm-embedded/wiki/PKCS11) project.
 
 Unless stated otherwise, a SmartCard-HSM is usually shipped uninitialized, meaning that no SO-PIN is set. You will first need to perform an initialization to set the SO-PIN and initial user PIN. See section [Initialize the Device](#initialize-the-device).
 
 Please note, that the SmartCard-HSM is *not* compatible with the `pkcs15-init` command. In particular it does *not* support `pkcs15-init` to import a key from PKCS#12 files. Doing so will just create certificate objects and the private key metadata, but no key. Please use the [Smart Card Shell](https://www.openscdp.org/scsh3/) to import keys and certificates from PKCS#12 files.
-
-Further test scripts can be found in the [Smart Card Shell Script Collection](https://www.openscdp.org/scripts/sc-hsm/jsdoc/index.html).
 
 ## Reader support
 
@@ -73,66 +69,9 @@ If you plan to use 32-bit applications on Windows with 64-bit, then you need to 
 of OpenSC, the 64-bit and the 32-bit version. The same registry setting as above must be applied to
 `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Wow6432Node\Cryptography\Calais\SmartCards`.
 
-## Using opensc-explorer
-
-The SmartCard-HSM is an applet installed on a JavaCard. With opensc-explorer you will first need to select the applet before you can issue further commands.
-
-```powershell
-OpenSC Explorer version 0.13.0-pre1
-Using reader with a card: SCM SCR 3310 00 00
-OpenSC [3F00]> cd aid:E82B0601040181C31F0201
-OpenSC [E82B/0601/0401/81C3/1F02/01]> ls
-FileID  Type  Size
- 2F02    wEF   436
- C401    wEF    44
- CE01    wEF  1023
- C402    wEF    49
- CE02    wEF   781
- C403    wEF    49
- CE03    wEF   765
- C404    wEF    49
- CE04    wEF   770
- C405    wEF    47
- CE05    wEF   796
- CC00 unable to select file, File not found
- CC01 unable to select file, File not found
- CC02 unable to select file, File not found
- CC03 unable to select file, File not found
- CC04 unable to select file, File not found
- CC05 unable to select file, File not found
-OpenSC [E82B/0601/0401/81C3/1F02/01]>
-```
-
-Don't be worry about the CCxx files not being found. These file identifiers are reserved as references for key objects and can not be found by the opensc-explorer.
-
-The card PIN is referenced using the PIN id 0x81. In `opensc-explorer` you will need to enter
-
-```sh
-OpenSC [E82B/0601/0401/81C3/1F02/01]> verify chv129
-Please enter PIN:
-Code correct.
-OpenSC [E82B/0601/0401/81C3/1F02/01]>
-```
-
-For changing the PIN you need to enter the old and new PIN as ASCII string:
-
-```sh
-OpenSC [E82B/0601/0401/81C3/1F02/01]> change chv129 "648219" "123456"
-PIN changed.
-OpenSC [E82B/0601/0401/81C3/1F02/01]> 
-```
-
-For changing the SO-PIN you need to enter the old and new PIN as ASCII string:
-
-```sh
-OpenSC [E82B/0601/0401/81C3/1F02/01]> change chv136 "3537363231383830" "3537363231383830"
-PIN changed.
-OpenSC [E82B/0601/0401/81C3/1F02/01]> 
-```
-
 ## Using pkcs15-tool
 
-A SmartCard-HSM equipped with test certificates from the [support package](https://www.openscdp.org/scripts/sc-hsm/jsdoc/index.html) contains one RSA and four ECC keys:
+A SmartCard-HSM equipped with test certificates from the [support package](https://www.openscdp.org/scripts/sc-hsm/jsdoc/index.html) contains RSA and ECC keys:
 
 ```sh
 $ pkcs15-tool -D
@@ -311,23 +250,19 @@ $ sc-hsm-tool --initialize --so-pin 3537363231383830 --pin 648219
 or
 
 ```sh
-$ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so --init-token --init-pin --so-pin=3537363231383830 --new-pin=648219 --label="test" --pin=648219
+$ pkcs11-tool --init-token --init-pin --so-pin=3537363231383830 --new-pin=648219 --label="test" --pin=648219
 ```
 
 If the SmartCard-HSM was never initialized before, the presented SO-PIN is stored as future SO-PIN for this device. Any later initialization requires the presentation of the same SO-PIN. Please make sure to select your own values for SO-PIN and user PIN if used in a production environment.
 
 The SO-PIN must be composed of 16 hexadecimal characters. The value is internally converted into an 8 byte key value. The SO-PIN has a retry counter of 15 and can not be unblocked. Blocking the SO-PIN will prevent any further token initialization or PIN unblock.
 
-Please note that while changing the PIN later is possible, changing its *size* (length) is not. Current card version 1.2 does not allow this without reinitializing the card.
-
-The parameter `--label` is required by PKCS#11, but has not effect on version 0.13. OpenSC versions from the current master support storing the label.
-
-For SmartCard-HSMs in a version before 1.0, the `--init-pin` option can only be used immediately after the `--init-token` command. To reset a lost PIN you will need to reinitialize the device. For SmartCard-HSMs with version 1.0 or above the `--init-pin` command can be used at any time, allowing to unblock and reset the PIN using the SO-PIN.
+Please note that while changing the PIN later is possible, shortening its length is not.
 
 To change the SO-PIN (Version 1.0 or higher) you can use
 
 ```sh
-$ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so --login --login-type so --so-pin 3537363231383830 --change-pin --new-pin 0123456789012345
+$ pkcs11-tool --login --login-type so --so-pin 3537363231383830 --change-pin --new-pin 0123456789012345
 ```
 
 Security Considerations: The SO-PIN allows to reset the retry counter for the PIN and also allows to set the PIN to a new value. Please make sure, that the SO-PIN is kept secure at any time. If you don't ever want to reset the card, we suggest to set the SO-PIN to an 8 byte random value.
@@ -343,6 +278,9 @@ To unblock and change the PIN using the SO-PIN you can use
 ```sh
 $ pkcs11-tool --login --login-type so --so-pin=3537363231383830 --init-pin --new-pin=648219
 ```
+
+Please note, that the [Key Manager](https://www.pki-as-a-service.org/km/key-manager/) is an alternative tool to initialize
+a SmartCard-HSM, which is probably more intuitive than the command line tools.
 
 ### Generate key pair
 
@@ -400,33 +338,9 @@ $ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so -l --pin 648219 --delete-
 $ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so -l --pin 648219 --delete-object --type data --label testdata
 ```
 
-## Using OpenSSL with `engine-pkcs11`
+## Using OpenSSL
 
-> Usage of engines is deprecated from OpenSSL 3.0
-
-### Generate a key pair and a self-signed certificate
-
-Use the following command to generate a key pair:
-
-```sh
-$ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so -l --pin 648219 --keypairgen --key-type rsa:2048 --id 10
-```
-
-Start openssl to get the openssl prompt and enter
-
-```sh
-OpenSSL> engine -t dynamic -pre SO_PATH:/usr/local/lib/engines/engine_pkcs11.so -pre ID:pkcs11 -pre LIST_ADD:1 -pre LOAD -pre MODULE_PATH:/usr/local/lib/pkcs11/opensc-pkcs11.so
-OpenSSL> req -engine pkcs11 -new -key 0:10 -keyform engine -out cert.pem -text -x509 -days 3640
-```
-
-This results in a file `cert.pem` that contains the self-signed certificate.
-If your SmartCard-HSM is not inserted into the first card reader, then please change `0:10` to `slotid:keyid` accordingly.
-Use the following line to convert to DER format and load the certificate into the SmartCard-HSM:
-
-```sh
-$ openssl x509 -in cert.pem -out cert.der -outform der
-$ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so -l --pin 648219 --write-object cert.der --type cert --id 10
-```
+See the [example](https://github.com/CardContact/sc-hsm-openssl) for details on using the PKCS11 Provider for OpenSSL.
 
 ## Using key backup and restore
 
@@ -437,16 +351,56 @@ The SmartCard-HSM provides for a secure key backup and restore functionality. Th
 * Operate multiple SmartCard-HSMs in a cluster to improve performance and allow fail-over
 * Implement a key escrow scheme
 
-In order to export or import keys, the SmartCard-HSM must be initialized with a Device Key Encryption Key (DKEK). The DKEK is a 256-Bit AES key.
+In order to export or import a key, the key must be associated with a key domain. A key domain spans one or multiple SmartCard-HSMs and
+allows mobility of keys. A SmartCard-HSM initialized with
 
-The DKEK must be set during initialization and before any other keys are generated. For a device initialized without a DKEK, keys can never be exported.
+```sh
+$ sc-hsm-tool --initialize --so-pin 3537363231383830 --pin 648219
+```
+
+only has a default key domain unique for this specific device. You can not export or import keys into this key domain. To replace
+the default key domain with an DKEK key domain specify the `--dkek-shares` argument during initialization:
+
+```sh
+$ sc-hsm-tool --initialize --so-pin 3537363231383830 --pin 648219 --dkek-shares 2
+```
+
+If you need more than one key domain, you can use the `--key-domain` parameter to create key domain
+slots that you can later use to create key domains:
+
+```sh
+$ sc-hsm-tool --initialize --so-pin 3537363231383830 --pin 648219 --key-domain 16
+```
+
+Then create a DKEK key domain using
+
+```sh
+$ sc-hsm-tool --create-dkek-key-domain --pin 648219 --key-domain 1
+```
+
+This key domain is created in addition to the default key domain. When generating keys, you need to
+specify which key domain this key should reside in. Use `--generate-key` with the `--key-domain` parameter
+to specify that. 
+
+```sh
+$ sc-hsm-tool --generate-key rsa:2048 --pin 648219 --key-domain 1
+```
+
+Please note, that the PKCS#11 API does currently provide no way to specify the key domain. If keys are generated
+via the PKCS#11 API, they are always allocated in the default key domain.
+
+Once you have created a DKEK Key Domain, either by specifying `--dkek-shares` in `--initialize` or `--key-domain` in 
+`--initialize` and a subsequent `--create-dkek-key-domain`, you need to import a Device Key Encryption Key (DKEK).
+The DKEK is a 256-Bit AES key.
+
+The DKEK must be set before any other keys are generated. For a device initialized without a DKEK, keys can never be exported.
 
 A DKEK is imported into a SmartCard-HSM using a preselected number of key shares. Each key share is given to a key custodian and only all key shares together assemble the DKEK. Key shares are individually imported and are assembled within the SmartCard-HSM. Key shares can be imported independently of time and location, allowing to pass a half-initialized device between key custodians until all shares have been imported.
 
 The key management procedure starts with the creation of a key share. This can be achieved using the `sc-hsm-tool`:
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --create-dkek-share dkek-share-1.pbe
+$ sc-hsm-tool --create-dkek-share dkek-share-1.pbe
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 
 The DKEK share will be enciphered using a key derived from a user supplied password.
@@ -470,9 +424,9 @@ The DKEK will be generated using the random number generator in the SmartCard-HS
 When all key custodians have generated their key share, a SmartCard-HSM can be initialized and the DKEK can be created from these key shares (two in this example):
 
 ```sh
-sc@calzone:~/tmp$ sc-hsm-tool --initialize --so-pin 3537363231383830 --pin 648219 --dkek-shares 2
+$ sc-hsm-tool --initialize --so-pin 3537363231383830 --pin 648219 --dkek-shares 2
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
-asc@calzone:~/tmp$ sc-hsm-tool
+$ sc-hsm-tool
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 Version              : 1.2
 User PIN tries left  : 3
@@ -485,7 +439,7 @@ The `sc-hsm-tool` called without arguments reports that the import of DKEK share
 The first key custodian imports his key share using:
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --import-dkek-share dkek-share-1.pbe
+$ sc-hsm-tool --import-dkek-share dkek-share-1.pbe
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 Enter password to decrypt DKEK share : 
 
@@ -498,7 +452,7 @@ DKEK import pending, 1 share(s) still missing
 The second key custodian imports his key share the same way:
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --import-dkek-share dkek-share-2.pbe
+$ sc-hsm-tool --import-dkek-share dkek-share-2.pbe
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 Enter password to decrypt DKEK share : 
 
@@ -513,7 +467,7 @@ As all key shares have been imported, the resulting DKEK is assembled internally
 With the initialized SmartCard-HSM new keys can be generated using the commands shown above.
 
 ```sh
-asc@calzone:~/tmp$ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so -l --pin 648219 --keypairgen --key-type rsa:2048 --id 10
+$ pkcs11-tool --module /usr/local/lib/opensc-pkcs11.so -l --pin 648219 --keypairgen --key-type rsa:2048 --id 10
 Using slot 0 with a present token (0x0)
 Key pair generated:
 Private Key Object; RSA 
@@ -529,7 +483,7 @@ Public Key Object; RSA 2048 bits
 The resulting key can now be exported from the SmartCard-HSM. In order to do so, you will need the internal key id of the key, which can be obtained using `pkcs15-tool`:
 
 ```sh
-asc@calzone:~/tmp$ pkcs15-tool -D
+$ pkcs15-tool -D
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 PKCS#15 Card [SmartCard-HSM]:
         Version        : 0
@@ -556,9 +510,9 @@ Private RSA Key [Private Key]
 The important information is in the "Key ref" field. This identifier must be provided in the `--key-reference` argument of the `--wrap-key` command:
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --wrap-key wrap-key.bin --key-reference 1 --pin 648219
+$ sc-hsm-tool --wrap-key wrap-key.bin --key-reference 1 --pin 648219
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
-asc@calzone:~/tmp$ ls -la wrap-key.bin 
+$ ls -la wrap-key.bin 
 -rw-rw-r-- 1 asc asc 1696 Jul 17 19:15 wrap-key.bin
 ```
 
@@ -567,14 +521,14 @@ The resulting file contains a key description, the optional certificate and the 
 Importing the key into the same or a different SmartCard-HSM with the same DKEK can be done using:
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --unwrap-key wrap-key.bin --key-reference 10 --pin 648219
+$ sc-hsm-tool --unwrap-key wrap-key.bin --key-reference 10 --pin 648219
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 Wrapped key contains:
   Key blob
   Private Key Description (PRKD)
   Certificate
 Key successfully imported
-asc@calzone:~/tmp$ pkcs15-tool -D
+$ pkcs15-tool -D
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 PKCS#15 Card [SmartCard-HSM]:
         Version        : 0
@@ -621,7 +575,7 @@ The threshold scheme can be used to prevent a single point of failure. A lost DK
 Generating a DKEK share using the threshold scheme requires the arguments `--pwd-shares-threshold` and `--pwd-shares-total`. The later defines the number of password shares while the former defines the number of shares required to calculate the password.
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --create-dkek-share dkek-share-1.pbe --pwd-shares-threshold 3 --pwd-shares-total 5
+$ sc-hsm-tool --create-dkek-share dkek-share-1.pbe --pwd-shares-threshold 3 --pwd-shares-total 5
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 
 The DKEK will be enciphered using a randomly generated 64 bit password.
@@ -656,7 +610,7 @@ After all key custodians received their share (5 in this case), the encrypted DK
 When importing a DKEK share that has a threshold password, the following command must be used:
 
 ```sh
-asc@calzone:~/tmp$ sc-hsm-tool --import-dkek-share dkek-share-1.pbe --pwd-shares-total 3
+$ sc-hsm-tool --import-dkek-share dkek-share-1.pbe --pwd-shares-total 3
 Using reader with a card: SCM SCR 355 [CCID Interface] 00 00
 
 Deciphering the DKEK for import into the SmartCard-HSM requires 3 key custodians
